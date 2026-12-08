@@ -1,0 +1,28 @@
+{
+  "judul": "Topologi Jaringan (demo)",
+  "subjudul": "Status live - data contoh",
+  "auto_layout": "lapis",
+  "nodes": [
+    {"id": "tr_a", "label": "TRANSIT-A", "kind": "cloud", "ip": "192.0.2.1", "ket": "transit 1G", "x": 200, "y": 80},
+    {"id": "tr_b", "label": "TRANSIT-B", "kind": "cloud", "ip": "192.0.2.2", "ket": "transit 1G", "x": 360, "y": 80},
+    {"id": "ix_a", "label": "IX-A", "kind": "cloud", "ip": "", "ket": "peering", "x": 520, "y": 80},
+    {"id": "core_a", "label": "EDGE-A", "kind": "router", "ip": "192.0.2.10", "ket": "edge router", "x": 200, "y": 220},
+    {"id": "core_b", "label": "EDGE-B", "kind": "router", "ip": "192.0.2.11", "ket": "edge router", "x": 520, "y": 220},
+    {"id": "metro_a", "label": "METRO-1", "kind": "metro", "ip": "", "ket": "metro link", "x": 360, "y": 340},
+    {"id": "dist_a", "label": "SWITCH-CORE", "kind": "switch", "ip": "", "ket": "core switch", "x": 360, "y": 460},
+    {"id": "cli_a", "label": "CLIENT-A", "kind": "client", "ip": "192.0.2.21", "ket": "downstream ISP", "x": 200, "y": 580},
+    {"id": "cli_b", "label": "CLIENT-B", "kind": "client", "ip": "192.0.2.22", "ket": "POP", "x": 360, "y": 580},
+    {"id": "cli_c", "label": "CLIENT-C", "kind": "client", "ip": "", "ket": "belum dipantau", "x": 520, "y": 580}
+  ],
+  "links": [
+    {"from": "tr_a", "to": "core_a"},
+    {"from": "tr_b", "to": "core_a"},
+    {"from": "ix_a", "to": "core_b"},
+    {"from": "core_a", "to": "metro_a"},
+    {"from": "core_b", "to": "metro_a"},
+    {"from": "metro_a", "to": "dist_a"},
+    {"from": "dist_a", "to": "cli_a"},
+    {"from": "dist_a", "to": "cli_b"},
+    {"from": "dist_a", "to": "cli_c"}
+  ]
+}

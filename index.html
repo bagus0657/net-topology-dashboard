@@ -1,0 +1,2585 @@
+<!DOCTYPE html>
+
+
+
+<html lang="id">
+
+
+
+<head>
+
+
+
+<meta charset="utf-8">
+
+
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+
+
+<title>Network Topology Dashboard</title>
+
+
+
+<style>
+
+
+
+  :root{
+
+
+
+    --bg:#070b14; --panel:rgba(17,24,39,.86); --line:#22304a; --txt:#e6edf7; --dim:#8b9bb4;
+
+
+
+    --up:#22c55e; --down:#ef4444; --warn:#f59e0b; --unk:#64748b; --accent:#38bdf8;
+
+
+
+  }
+
+
+
+  *{box-sizing:border-box}
+
+
+
+  html,body{height:100%;margin:0}
+
+
+
+  body{
+
+
+
+    background:
+
+
+
+      radial-gradient(1100px 650px at 8% -10%, #10203a 0%, transparent 60%),
+
+
+
+      radial-gradient(900px 600px at 100% 0%, #0c1a2c 0%, transparent 55%),
+
+
+
+      linear-gradient(160deg,#070b14,#0b1120);
+
+
+
+    color:var(--txt);font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;
+
+
+
+  }
+
+
+
+  #wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+
+
+
+  header{
+
+
+
+    display:flex;align-items:center;gap:16px;padding:12px 20px;
+
+
+
+    border-bottom:1px solid rgba(56,189,248,.14);
+
+
+
+    background:linear-gradient(180deg,rgba(8,14,24,.92),rgba(8,14,24,.5));
+
+
+
+    backdrop-filter:blur(8px);z-index:5;
+
+
+
+  }
+
+
+
+  .logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+
+
+
+    background:conic-gradient(from 210deg,#38bdf8,#22d3ee,#0ea5e9,#38bdf8);
+
+
+
+    box-shadow:0 0 20px rgba(56,189,248,.45);font-weight:800;color:#04121f}
+
+
+
+  h1{font-size:16px;margin:0}
+
+
+
+  .sub{font-size:11.5px;color:var(--dim);margin-top:2px}
+
+
+
+  .spacer{flex:1}
+
+
+
+  .stat{display:flex;gap:12px;align-items:center}
+
+
+
+  .pill{display:flex;align-items:center;gap:7px;font-size:12px;background:var(--panel);
+
+
+
+        border:1px solid var(--line);padding:6px 11px;border-radius:999px}
+
+
+
+  .dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 9px currentColor}
+
+
+
+  .clock{font-variant-numeric:tabular-nums;font-size:12px;color:var(--dim)}
+
+
+
+  button{background:var(--panel);color:var(--txt);border:1px solid var(--line);
+
+
+
+    padding:7px 12px;border-radius:9px;cursor:pointer;font-size:12px;transition:.18s}
+
+
+
+  button:hover{border-color:var(--accent);color:var(--accent)}
+
+
+
+  #stage{position:relative;flex:1;overflow:hidden}
+
+
+
+  svg{width:100%;height:100%;display:block}
+
+
+
+
+
+
+
+  .edge{stroke:#3a5470;stroke-width:2.2;fill:none;opacity:.95}
+
+
+
+  .edge.up{stroke:#2f4a63}
+
+
+
+  .edge.down{stroke:#7f1d1d}
+
+  .edge.metro{stroke:#6d5ef0}
+
+
+
+  .flow{fill:none;stroke:#22d3ee;stroke-width:2.2;stroke-dasharray:4 11;will-change:stroke-dashoffset;
+        stroke-linecap:round;opacity:.62;animation:dash 3.6s linear infinite;shape-rendering:optimizeSpeed}
+
+
+
+  .flow.down{stroke:#ef4444;stroke-width:2.8;stroke-dasharray:3 7;
+        opacity:.95;animation:dash 1.6s linear infinite}
+
+  .flow.metro{stroke:#a78bfa;stroke-width:2.6;stroke-dasharray:4 13;
+        opacity:.68;animation:dash 4.2s linear infinite}
+
+
+
+  .flow.dim{stroke:#38bdf8;opacity:.22;animation-duration:2s}
+
+
+
+  .flow.rev{stroke:#f59e0b;stroke-width:2.4;stroke-dasharray:9 8;
+        opacity:.8;animation:none}
+
+
+
+  .edge.rev{stroke:#7c4a08}
+
+
+
+  @keyframes dash{to{stroke-dashoffset:-32}}
+
+
+
+
+
+
+
+  .node{cursor:pointer}
+
+
+
+  .shape{fill:rgba(15,22,36,.9);stroke:#26364e;stroke-width:1.3}
+
+
+
+  .node switch .shape{fill:rgba(20,30,48,.95);stroke:#3b5372;stroke-width:2}
+
+
+
+  .node.cloud .shape{fill:rgba(12,19,32,.75);stroke-dasharray:4 4}
+
+
+
+  .node.metro .shape{fill:rgba(14,32,44,.85);stroke:#1e4b5e}
+
+
+
+  .node:hover .shape{stroke:var(--accent);filter:drop-shadow(0 0 8px rgba(56,189,248,.55))}
+
+
+
+  .node.down .shape{stroke:#ef4444;fill:rgba(48,12,16,.9)}
+
+
+
+  .node.warn .shape{stroke:#f59e0b}
+
+
+
+  .ttl{font-size:13px;font-weight:650;fill:#eaf2ff;text-anchor:middle;pointer-events:none}
+
+
+
+  .met{font-size:10px;fill:#7d8ea8;text-anchor:middle;pointer-events:none;
+
+
+
+       font-family:ui-monospace,Consolas,monospace}
+
+
+
+  .sts{font-size:10.5px;font-weight:700;text-anchor:middle;pointer-events:none}
+
+
+
+  .halo{fill:none;stroke:#ef4444;stroke-width:2;opacity:0}
+
+
+
+  .node.down .halo{animation:pulse 1.5s ease-out infinite;opacity:.9}
+
+
+
+  @keyframes pulse{0%{opacity:.8}70%{opacity:0}100%{opacity:0}}
+
+
+
+
+
+
+
+  #logbox{position:absolute;left:12px;bottom:44px;width:320px;max-height:38%;
+
+    background:rgba(8,13,22,.55);border:1px dashed #24344e;border-radius:10px;
+
+    padding:8px 10px;font-size:11px;overflow:auto;backdrop-filter:blur(10px);
+
+    z-index:4;opacity:.92}
+
+  #logbox h3{margin:0 0 4px;font-size:10.5px;letter-spacing:2px;color:#7f90aa;font-weight:600;
+
+    display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+
+  .ev{display:flex;gap:8px;padding:2px 0;
+
+      font-family:ui-monospace,Consolas,monospace;font-size:10.5px}
+
+  .ev + .ev{border-top:1px dashed #1a2740}
+
+  .ev .waktu{color:#5d6f8a;flex:0 0 44px}
+
+  .ev .nama{flex:1;color:#dbe6f7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .ev .status{font-weight:700}
+
+  .ev.down .status{color:#f87171}
+
+  .ev.up .status{color:#4ade80}
+
+  .ev.warn .status{color:#fbbf24}
+
+  #logbox .kosong{color:#5d6f8a;font-size:11px;padding:6px 0}
+
+  #panel{position:absolute;right:16px;top:16px;width:300px;background:rgba(10,16,28,.62);
+
+    border:1px dashed #2a3b58;border-radius:14px;padding:13px 15px;
+
+    box-shadow:0 18px 45px rgba(0,0,0,.45);transform:translateX(120%);
+
+    transition:.26s cubic-bezier(.2,.8,.2,1);opacity:.97}
+
+
+
+  #panel.show{transform:none}
+
+
+
+  #panel h2{margin:0;font-size:14.5px;padding-right:18px}
+
+
+
+  .pid{font-size:11px;color:var(--dim);font-family:ui-monospace,monospace;margin-top:3px}
+
+
+
+  .row{display:flex;justify-content:space-between;font-size:12px;padding:6px 0;
+
+
+
+       border-bottom:1px dashed #1b2942}
+
+
+
+  .row span:first-child{color:var(--dim)}
+
+
+
+  .badgebox{display:inline-flex;padding:4px 10px;border-radius:999px;font-size:11px;
+
+
+
+            font-weight:700;margin-top:9px}
+
+
+
+  #close{position:absolute;right:10px;top:6px;background:none;border:0;color:#7c8ba4;
+
+
+
+         font-size:17px;cursor:pointer}
+
+
+
+  .legend{position:absolute;left:18px;bottom:14px;display:flex;gap:14px;font-size:11px;color:#6b7c95}
+
+
+
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+
+
+
+  #err{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#3b0d12;
+
+
+
+       border:1px solid #7f1d1d;color:#fecaca;padding:6px 12px;border-radius:9px;
+
+
+
+       font-size:11.5px;display:none}
+
+
+
+  #grafana2:hover, #grafana:hover{border-color:#38bdf8;color:#38bdf8;box-shadow:0 0 16px rgba(56,189,248,.25)}
+  #dashMenu{position:absolute;top:44px;left:0;min-width:190px;display:none;
+    background:rgba(10,16,28,.96);border:1px solid #2a3b58;border-radius:10px;
+    padding:6px;z-index:20;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+  #dashMenu.buka{display:block}
+  #dashMenu a{display:block;padding:7px 10px;border-radius:7px;color:#cfe0f5;
+    text-decoration:none;font-size:12px;white-space:nowrap}
+  #dashMenu a:hover{background:rgba(56,189,248,.14);color:#7dd3fc}
+  @media (prefers-reduced-motion: reduce){.flow,.flow.metro,.flow.down{animation:none}}
+</style>
+
+
+
+</head>
+
+
+
+<body>
+
+
+
+<div id="wrap">
+
+
+
+  <header>
+
+
+
+    <div class="logo">AL</div>
+
+
+
+    <div>
+
+
+
+      <h1 id="judul">Network Topology Dashboard</h1>
+
+
+
+      <div class="sub" id="sub">memuat...</div>
+
+
+
+    </div>
+    <div id="dashWrap" style="position:relative;margin-left:18px">
+      <button id="dashBtn" style="display:flex;align-items:center;gap:8px;padding:8px 14px;
+              border-radius:10px;border:1px solid #2a3b58;background:rgba(17,24,39,.8);
+              color:#cfe0f5;font-size:12.5px;cursor:pointer">
+        &#128202; Dashboard <span style="color:#5d6f8a;font-size:10px">&#9662;</span>
+      </button>
+      <div id="dashMenu">
+        <a href="http://GRAFANA-IP:3000/d/aaaaaaaa/bgp-edge-a?from=now-3h&to=now&kiosk&theme=dark" target="_blank" rel="noopener">BGP-EDGE-A</a>
+        <a href="http://GRAFANA-IP:3000/d/bbbbbbbb/bgp-edge-b?from=now-3h&to=now&kiosk&theme=dark" target="_blank" rel="noopener">BGP-EDGE-B</a>
+        <a href="http://GRAFANA-IP:3000/d/cccccccc/link-metro?from=now-3h&to=now&kiosk&theme=dark" target="_blank" rel="noopener">LINK-METRO</a>
+        <a href="http://GRAFANA-IP:3000/d/dddddddd/upstream?from=now-3h&to=now&kiosk&theme=dark" target="_blank" rel="noopener">UPSTREAM</a>
+        <a href="http://GRAFANA-IP:3000/d/eeeeeeee/transit?from=now-3h&to=now&kiosk&theme=dark" target="_blank" rel="noopener">TRANSIT</a>
+        <a href="http://GRAFANA-IP:3000/d/ffffffff/client-a?from=now-3h&to=now&kiosk&theme=dark" target="_blank" rel="noopener">CLIENT-A</a>
+      </div>
+    </div>
+
+
+
+    <div class="spacer"></div>
+
+
+
+    <div class="stat">
+
+
+
+      <div class="pill"><i class="dot" style="background:var(--up);color:var(--up)"></i><span id="cUp">0</span></div>
+
+
+
+      <div class="pill"><i class="dot" style="background:var(--warn);color:var(--warn)"></i><span id="cWarn">0</span></div>
+
+
+
+      <div class="pill"><i class="dot" style="background:var(--down);color:var(--down)"></i><span id="cDown">0</span></div>
+
+
+
+      <div class="clock" id="clock">--:--</div>
+
+
+
+      <button id="suara">🔔 Suara: mati</button>
+
+      <button id="fit">⤢ Fit</button>
+
+
+
+      <button id="zin">＋</button>
+
+
+
+      <button id="zout">－</button>
+
+
+
+      <button id="simpan">💾 Simpan Tata Letak</button>
+
+
+
+      <button id="reset">↺ Reset</button>
+
+
+
+      <button id="fs">⛶ Layar Penuh</button>
+
+
+
+    </div>
+
+
+
+  </header>
+
+
+
+
+
+
+
+  <div id="stage">
+
+
+
+    <svg id="svg" viewBox="0 0 1360 820" preserveAspectRatio="xMidYMid meet">
+
+
+
+      <defs>
+
+
+
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+
+
+
+                orient="auto-start-reverse">
+
+
+
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#3d5170"/>
+
+
+
+        </marker>
+
+
+
+        <marker id="arDown" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+
+
+
+                orient="auto-start-reverse">
+
+
+
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444"/>
+
+
+
+        </marker>
+
+
+
+      </defs>
+
+
+
+      <g id="edges"></g>
+
+
+
+      <g id="nodes"></g>
+
+
+
+    </svg>
+
+
+
+    <div id="err"></div>
+
+    <div id="logbox">
+
+      <h3 id="logKepala"><span>LOG KEJADIAN</span><span id="logJml" style="color:#5d6f8a"></span></h3>
+
+      <div id="logIsi"><div class="kosong">belum ada kejadian</div></div>
+
+    </div>
+
+
+
+    <div class="legend">
+
+
+
+      <span><i style="background:var(--up)"></i>online</span>
+
+
+
+      <span><i style="background:var(--warn)"></i>packet loss</span>
+
+
+
+      <span><i style="background:var(--down)"></i>down</span>
+
+
+
+      <span><i style="background:var(--unk)"></i>belum dipantau</span>
+
+
+
+      <span><i style="background:#f59e0b"></i>jalur revisi</span>
+
+      <span><i style="background:#22d3ee"></i>jalur biasa</span>
+      <span><i style="background:#a78bfa"></i>jalur metro</span>
+
+
+
+    </div>
+
+
+
+    <div id="panel">
+
+
+
+      <button id="close">×</button>
+
+
+
+      <h2 id="pTitle">-</h2>
+
+
+
+      <div class="pid" id="pIp">-</div>
+
+
+
+      <div id="pBadge" class="badgebox"></div>
+
+
+
+      <div style="margin-top:10px">
+
+
+
+        <div class="row"><span>Status</span><b id="pState">-</b></div>
+
+
+
+        <div class="row"><span>Latensi</span><b id="pLat">-</b></div>
+
+
+
+        <div class="row"><span>Packet loss</span><b id="pLoss">-</b></div>
+
+
+
+        <div class="row"><span>IP Jakarta</span><b id="pIp2">-</b></div>
+
+
+
+        <div class="row"><span>Keterangan</span><b id="pKet">-</b></div>
+
+
+
+      </div>
+
+
+
+    </div>
+
+
+
+  </div>
+
+
+
+</div>
+
+
+
+
+
+
+
+<script>
+
+
+
+const NS="http://www.w3.org/2000/svg";
+
+
+
+const el=(t,a,p)=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);if(p)p.appendChild(n);return n;};
+
+
+
+const warna=s=>s==="up"?"#22c55e":s==="down"?"#ef4444":s==="warn"?"#f59e0b":"#64748b";
+
+
+
+
+
+
+
+
+// mode hanya lihat: ?ro=1
+let hanyaLihat = true;   // default: hanya lihat
+window.__kunci = new URLSearchParams(location.search).get("admin") || "";
+async function cekMode(){
+  if(!window.__kunci) return;
+  try{
+    const r = await fetch("/api/cekkunci?k=" + encodeURIComponent(window.__kunci));
+    if(r.ok){
+      hanyaLihat = false;
+      const s=document.getElementById("simpan"), t=document.getElementById("reset");
+      if(s) s.style.display=""; if(t) t.style.display="";
+    }
+  }catch(e){}
+}
+cekMode();
+if(hanyaLihat){
+  document.addEventListener("DOMContentLoaded", ()=>{});
+  const sembunyikan = (id)=>{ const e=document.getElementById(id); if(e) e.style.display="none"; };
+  setTimeout(()=>{ sembunyikan("simpan"); sembunyikan("reset"); }, 0);
+}
+
+const svgEl = document.getElementById("svg");
+
+
+
+let vb = {x:0, y:0, w:1360, h:820};
+
+
+
+function pakaiVB(){ svgEl.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); }
+
+
+
+function layarKeSvg(ev){
+
+
+
+  const r = svgEl.getBoundingClientRect();
+
+
+
+  return {
+
+
+
+    x: vb.x + (ev.clientX - r.left) * vb.w / r.width,
+
+
+
+    y: vb.y + (ev.clientY - r.top) * vb.h / r.height
+
+
+
+  };
+
+
+
+}
+
+
+
+function fit(){
+
+
+
+  if(!dataTerakhir) return;
+
+
+
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+
+
+
+  dataTerakhir.nodes.forEach(n=>{
+
+
+
+    x0=Math.min(x0,n.x-n._w/2); x1=Math.max(x1,n.x+n._w/2);
+
+
+
+    y0=Math.min(y0,n.y-n._h/2); y1=Math.max(y1,n.y+n._h/2);
+
+
+
+  });
+
+
+
+  const m=40, w=(x1-x0)+m*2, h=(y1-y0)+m*2;
+
+
+
+  const rasio=1360/820, rnow=svgEl.clientWidth/Math.max(svgEl.clientHeight,1);
+
+
+
+  vb={x:x0-m, y:y0-m, w:w, h:h};
+
+
+
+  if(w/h < rnow){ vb.w = h*rnow; vb.x = (x0+x1)/2 - vb.w/2; }
+
+
+
+  else { vb.h = w/rnow; vb.y = (y0+y1)/2 - vb.h/2; }
+
+
+
+  pakaiVB();
+
+
+
+}
+
+
+
+function zoom(f, px, py){
+
+
+
+  const nx = px!==undefined ? px : vb.x+vb.w/2;
+
+
+
+  const ny = py!==undefined ? py : vb.y+vb.h/2;
+
+
+
+  const w2 = vb.w*f, h2 = vb.h*f;
+
+
+
+  if(w2 < 120 || w2 > 8000) return;
+
+
+
+  vb.x = nx - (nx-vb.x)*f;
+
+
+
+  vb.y = ny - (ny-vb.y)*f;
+
+
+
+  vb.w = w2; vb.h = h2;
+
+
+
+  pakaiVB();
+
+
+
+}
+
+
+
+svgEl.addEventListener("wheel", ev=>{
+
+
+
+  ev.preventDefault();
+
+
+
+  const p = layarKeSvg(ev);
+
+
+
+  zoom(ev.deltaY < 0 ? 0.88 : 1.12, p.x, p.y);
+
+
+
+}, {passive:false});
+
+
+
+
+
+
+
+let pan=null;
+
+
+
+svgEl.addEventListener("pointerdown", ev=>{
+
+
+
+  if(ev.target.closest(".node")) return;
+
+
+
+  pan={x:ev.clientX, y:ev.clientY, vx:vb.x, vy:vb.y};
+
+
+
+  svgEl.style.cursor="grabbing";
+
+
+
+});
+
+
+
+window.addEventListener("pointermove", ev=>{
+
+
+
+  if(!pan) return;
+
+
+
+  const r=svgEl.getBoundingClientRect();
+
+
+
+  vb.x = pan.vx - (ev.clientX-pan.x)*vb.w/r.width;
+
+
+
+  vb.y = pan.vy - (ev.clientY-pan.y)*vb.h/r.height;
+
+
+
+  pakaiVB();
+
+
+
+});
+
+
+
+window.addEventListener("pointerup", ()=>{ pan=null; svgEl.style.cursor="default"; });
+
+
+
+
+
+
+
+const _ctx = document.createElement("canvas").getContext("2d");
+function lebarTeks(s){
+  _ctx.font = '600 13px "Segoe UI", system-ui, sans-serif';
+  return _ctx.measureText(s || "").width;
+}
+function ukuran(n){
+  const lab = n.label || "";
+  const w = Math.max(150, Math.min(330, Math.ceil(lebarTeks(lab)) + 78));
+  return {w, h: 44, rx: 9};
+}
+
+function ikon(g, kind, warna){
+
+
+
+  const s = {fill:"none", stroke:warna, "stroke-width":1.7,
+
+
+
+             "stroke-linejoin":"round", "stroke-linecap":"round"};
+
+
+
+  if(kind==="cloud"){
+
+
+
+    el("path", Object.assign({d:"M-15 5 a6.5 6.5 0 0 1 2 -12.4 a8.5 8.5 0 0 1 15.6 -2.2 a7.5 7.5 0 0 1 5.6 14.6 z"}, s), g);
+
+
+
+  }else if(kind==="switch"){
+
+
+
+    el("rect", Object.assign({x:-15,y:-8,width:30,height:16,rx:3}, s), g);
+
+
+
+    el("path", Object.assign({d:"M-9 0 h12 M3 -3 l3 3 l-3 3"}, s), g);
+
+
+
+    el("path", Object.assign({d:"M9 5 h-12 M-3 8 l-3 -3 l3 -3"}, s), g);
+
+
+
+  }else if(kind==="router"){
+
+
+
+    el("rect", Object.assign({x:-15,y:-8,width:30,height:16,rx:4}, s), g);
+
+
+
+    el("path", Object.assign({d:"M-8 -4 L8 4 M8 -4 L-8 4"}, s), g);
+
+
+
+  }else if(kind==="server"){
+
+
+
+    el("rect", Object.assign({x:-13,y:-10,width:26,height:20,rx:3}, s), g);
+
+
+
+    el("path", Object.assign({d:"M-8 -4 h16 M-8 0 h16 M-8 4 h16"}, s), g);
+
+
+
+  }else if(kind==="metro"){
+
+
+
+    el("ellipse", Object.assign({cx:0,cy:0,rx:15,ry:9}, s), g);
+
+
+
+    el("path", Object.assign({d:"M-7 0 h14"}, s), g);
+
+
+
+  }else{
+
+
+
+    el("rect", Object.assign({x:-14,y:-9,width:28,height:18,rx:3}, s), g);
+
+
+
+    el("circle", Object.assign({cx:0,cy:0,r:3.2}, s), g);
+
+
+
+  }
+
+
+
+}
+
+
+
+
+
+
+
+function skala(nodes, W, H, margin){
+
+
+
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+
+
+
+  nodes.forEach(n=>{
+
+
+
+    x0=Math.min(x0,n.x); x1=Math.max(x1,n.x);
+
+
+
+    y0=Math.min(y0,n.y); y1=Math.max(y1,n.y);
+
+
+
+  });
+
+
+
+  const sx=(W-2*margin)/Math.max(x1-x0,1);
+
+
+
+  const sy=(H-2*margin)/Math.max(y1-y0,1);
+
+
+
+  const s=Math.min(sx,sy);
+
+
+
+  const ox=(W-(x1-x0)*s)/2 - x0*s;
+
+
+
+  const oy=(H-(y1-y0)*s)/2 - y0*s;
+
+
+
+  nodes.forEach(n=>{ n.x=n.x*s+ox; n.y=n.y*s+oy; });
+
+
+
+}
+
+
+
+
+
+
+
+// kelompokkan node per kolom (x berdekatan), lalu bagi rata vertikal
+
+
+
+function rapikan(nodes, W, H){
+
+
+
+  nodes.forEach(n=>{const s=ukuran(n); n._w=s.w; n._h=s.h;});
+
+
+
+  nodes.sort((a,b)=>a.x-b.x);
+
+
+
+  const kolom=[];
+
+
+
+  nodes.forEach(n=>{
+
+
+
+    const k=kolom[kolom.length-1];
+
+
+
+    if(k && Math.abs(n.x-k.x) < 190){ k.isi.push(n); }
+
+
+
+    else kolom.push({x:n.x, isi:[n]});
+
+
+
+  });
+
+
+
+  const gap=18;
+
+
+
+  kolom.forEach(k=>{
+
+
+
+    k.isi.sort((a,b)=>a.y-b.y);
+
+
+
+    const tinggi=k.isi.reduce((t,n)=>t+n._h,0)+gap*(k.isi.length-1);
+
+
+
+    let y=Math.max(46,(H-tinggi)/2);
+
+
+
+    k.isi.forEach(n=>{ n.y=y+n._h/2; y+=n._h+gap; });
+
+
+
+  });
+
+
+
+}
+
+
+
+
+
+
+
+function tataLetakLapis(nodes, links){
+
+  nodes.forEach(n=>{const s=ukuran(n); n._w=s.w; n._h=s.h;});
+
+  const adj={}; nodes.forEach(n=>adj[n.id]=[]);
+
+  links.forEach(l=>{ if(adj[l.from]&&adj[l.to]){ adj[l.from].push(l.to); adj[l.to].push(l.from);} });
+
+  if(!nodes.length) return;
+
+
+
+  const mulai = nodes.slice().sort((a,b)=>adj[b.id].length-adj[a.id].length)[0];
+
+  const lvl={}; lvl[mulai.id]=0;
+
+  const q=[mulai.id];
+
+  while(q.length){
+
+    const id=q.shift();
+
+    for(const nb of adj[id]){
+
+      if(lvl[nb]===undefined){ lvl[nb]=lvl[id]+1; q.push(nb); }
+
+    }
+
+  }
+
+  nodes.forEach(n=>{ if(lvl[n.id]===undefined) lvl[n.id]=0; });
+
+
+
+  const W = 1366, H = 700;
+
+  const kartu = nodes.slice().sort((a,b)=> lvl[a.id]-lvl[b.id] || a.y-b.y);
+
+  const perKolom = Math.ceil(kartu.length / 6);
+
+  const lebarSel = W / 6;
+
+  const tinggiSel = H / Math.max(perKolom,1);
+
+
+
+  kartu.forEach((n,i)=>{
+
+    const kol = Math.floor(i / perKolom);
+
+    const bar = i % perKolom;
+
+    n.x = (kol + 0.5) * lebarSel;
+
+    n.y = (bar + 0.5) * tinggiSel;
+
+  });
+
+}
+
+
+
+function sebarPenuh(nodes, W, H, margin){
+
+
+
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+
+
+
+  nodes.forEach(n=>{
+
+
+
+    x0=Math.min(x0,n.x); x1=Math.max(x1,n.x);
+
+
+
+    y0=Math.min(y0,n.y); y1=Math.max(y1,n.y);
+
+
+
+  });
+
+
+
+  const sx=(W-2*margin)/Math.max(x1-x0,1);
+
+
+
+  const sy=(H-2*margin)/Math.max(y1-y0,1);
+
+
+
+  nodes.forEach(n=>{
+
+
+
+    n.x = margin + (n.x-x0)*sx;
+
+
+
+    n.y = margin + (n.y-y0)*sy;
+
+
+
+  });
+
+
+
+}
+
+
+
+
+
+
+
+function pisahTumpuk(nodes, H){
+
+
+
+  for(let it=0; it<220; it++){
+
+
+
+    let ada=false;
+
+
+
+    for(let i=0;i<nodes.length;i++){
+
+
+
+      for(let j=i+1;j<nodes.length;j++){
+
+
+
+        const a=nodes[i], b=nodes[j];
+
+
+
+        const minx=(a._w+b._w)/2+10, miny=(a._h+b._h)/2+8;
+
+
+
+        const dx=a.x-b.x, dy=a.y-b.y;
+
+
+
+        if(Math.abs(dx)<minx && Math.abs(dy)<miny){
+
+
+
+          ada=true;
+
+
+
+          const dorong=(miny-Math.abs(dy))/2+1.5;
+
+
+
+          const arah=dy>=0?1:-1;
+
+
+
+          a.y=Math.max(30, Math.min(H-30, a.y+arah*dorong));
+
+
+
+          b.y=Math.max(30, Math.min(H-30, b.y-arah*dorong));
+
+
+
+        }
+
+
+
+      }
+
+
+
+    }
+
+
+
+    if(!ada) break;
+
+
+
+  }
+
+
+
+}
+
+
+
+
+
+
+
+function tataLetakForce(nodes, links){
+
+
+
+  nodes.forEach(n=>{const s=ukuran(n); n._w=s.w; n._h=s.h;});
+
+
+
+  const m={}; nodes.forEach(n=>m[n.id]=n);
+
+
+
+  const c={x:0,y:0};
+
+
+
+  nodes.forEach(n=>{c.x+=n.x; c.y+=n.y;});
+
+
+
+  c.x/=nodes.length; c.y/=nodes.length;
+
+
+
+
+
+
+
+  const K=300, ITER=420;
+
+
+
+  for(let it=0; it<ITER; it++){
+
+
+
+    const alpha = 1 - it/ITER;
+
+
+
+    // tolak-menolak
+
+
+
+    for(let i=0;i<nodes.length;i++){
+
+
+
+      const a=nodes[i];
+
+
+
+      for(let j=i+1;j<nodes.length;j++){
+
+
+
+        const b=nodes[j];
+
+
+
+        let dx=a.x-b.x, dy=a.y-b.y;
+
+
+
+        let dist=Math.hypot(dx,dy)||0.01;
+
+
+
+        const ideal = (a._w+b._w)/2 + 70;
+
+
+
+        if(dist < ideal*2.2){
+
+
+
+          const f = (K*K/dist) * 0.02 * alpha;
+
+
+
+          dx/=dist; dy/=dist;
+
+
+
+          a.x+=dx*f; a.y+=dy*f;
+
+
+
+          b.x-=dx*f; b.y-=dy*f;
+
+
+
+        }
+
+
+
+      }
+
+
+
+    }
+
+
+
+    // tarik sepanjang jalur
+
+
+
+    links.forEach(l=>{
+
+
+
+      const a=m[l.from], b=m[l.to];
+
+
+
+      if(!a||!b) return;
+
+
+
+      let dx=b.x-a.x, dy=b.y-a.y;
+
+
+
+      const dist=Math.hypot(dx,dy)||0.01;
+
+
+
+      const f=(dist*dist/K)*0.0016*alpha;
+
+
+
+      dx/=dist; dy/=dist;
+
+
+
+      a.x+=dx*f; a.y+=dy*f;
+
+
+
+      b.x-=dx*f; b.y-=dy*f;
+
+
+
+    });
+
+
+
+    // tarik ke tengah
+
+
+
+    nodes.forEach(n=>{
+
+
+
+      n.x += (c.x-n.x)*0.004*alpha;
+
+
+
+      n.y += (c.y-n.y)*0.004*alpha;
+
+
+
+    });
+
+
+
+  }
+
+
+
+
+
+
+
+  // pisahkan yang masih tumpuk
+
+
+
+  for(let it=0; it<160; it++){
+
+
+
+    let ada=false;
+
+
+
+    for(let i=0;i<nodes.length;i++){
+
+
+
+      for(let j=i+1;j<nodes.length;j++){
+
+
+
+        const a=nodes[i], b=nodes[j];
+
+
+
+        const minx=(a._w+b._w)/2+16, miny=(a._h+b._h)/2+12;
+
+
+
+        const dx=a.x-b.x, dy=a.y-b.y;
+
+
+
+        if(Math.abs(dx)<minx && Math.abs(dy)<miny){
+
+
+
+          ada=true;
+
+
+
+          const dorong=(miny-Math.abs(dy))/2+2;
+
+
+
+          const arah=dy>=0?1:-1;
+
+
+
+          a.y+=arah*dorong; b.y-=arah*dorong;
+
+
+
+        }
+
+
+
+      }
+
+
+
+    }
+
+
+
+    if(!ada) break;
+
+
+
+  }
+
+
+
+}
+
+
+
+
+
+
+
+function gambar(d){
+
+
+
+  dataTerakhir = d;
+
+
+
+  const gn=document.getElementById("nodes"), ge=document.getElementById("edges");
+
+
+
+  gn.innerHTML=""; ge.innerHTML="";
+
+
+
+  const m={}; d.nodes.forEach(n=>m[n.id]=n);
+
+
+
+  d.nodes.forEach(n=>{const s=ukuran(n); n._w=s.w; n._h=s.h;});
+
+
+
+  const pos = Object.assign({}, d.posisi || {}, window.__posLokal || {});
+
+
+
+  if(Object.keys(pos).length){
+
+
+
+    d.nodes.forEach(n=>{const q=pos[n.id]; if(q){n.x=q[0]; n.y=q[1];}});
+
+
+
+  }else if(d.auto_layout==="lapis"){
+
+    tataLetakLapis(d.nodes, d.links);
+
+  }else if(!d.posisi_tetap){
+
+
+
+    skala(d.nodes, 1360, 800, 70);
+
+
+
+    rapikan(d.nodes, 1360, 800);
+
+
+
+  }
+
+
+
+
+
+
+
+  d.links.forEach(l=>{
+
+
+
+    const a=m[l.from], b=m[l.to];
+
+
+
+    if(!a||!b) return;
+
+
+
+    const down=a.state==="down"||b.state==="down";
+
+
+
+    const duaUp=a.state==="up"&&b.state==="up";
+
+
+
+    const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1;
+
+
+
+    const ux=dx/len, uy=dy/len;
+
+
+
+    const x1=a.x+ux*(a._w/2), y1=a.y+uy*(a._h/2);
+
+
+
+    const x2=b.x-ux*(b._w/2), y2=b.y-uy*(b._h/2);
+
+
+
+    const isMetro = ((a.kind==="metro" && ["metro","router","switch"].includes(b.kind)) ||
+
+                     (b.kind==="metro" && ["metro","router","switch"].includes(a.kind)));
+
+    el("line",{x1,y1,x2,y2,class:"edge"+(l.revisi?" rev":(isMetro?" metro":(down?" down":(duaUp?" up":"")))),
+
+
+
+               "marker-end":"url(#"+(down?"arDown":"ar")+")",
+
+               "marker-start":"url(#"+(down?"arDown":"ar")+")"}, ge);
+
+    const cls = l.revisi ? "flow rev" : (down ? "flow down" : (isMetro ? "flow metro" : (duaUp ? "flow" : "flow dim")));
+
+
+
+    el("line",{x1,y1,x2,y2,class:cls}, ge);
+
+
+
+  });
+
+
+
+
+
+
+
+  d.nodes.forEach(n=>{
+
+
+
+    const s=n._w, h=n._h;
+
+
+
+    const g=el("g",{class:"node "+(n.kind||"")+" "+(n.state||"unknown"),
+
+
+
+                    transform:`translate(${n.x},${n.y})`}, gn);
+
+
+
+    if(n.kind==="metro"){
+
+      el("ellipse",{cx:0,cy:0,rx:s/2,ry:h/2,class:"shape"},g);
+
+    }else{
+
+      el("rect",{x:-s/2,y:-h/2,width:s,height:h,rx:10,class:"shape"},g);
+
+    }
+
+
+
+    el("ellipse",{cx:0,cy:0,rx:s/2+7,ry:h/2+7,class:"halo"},g);
+
+
+
+
+
+
+
+    const col=warna(n.state||"unknown");
+
+
+
+    el("circle",{cx:-s/2+9,cy:-h/2+9,r:4,fill:col,
+
+
+
+                 style:`filter:drop-shadow(0 0 6px ${col})`},g);
+
+
+
+
+
+
+
+    if(n.kind==="metro"){
+
+      const tm=el("text",{x:0,y:4.5,class:"ttl","text-anchor":"middle"},g);
+
+      tm.textContent=(n.label||"");
+
+    }else{
+
+      const gi = el("g",{transform:`translate(${-s/2+28},0) scale(0.92)`},g);
+
+      ikon(gi, n.kind, col);
+
+    }
+
+
+
+
+
+
+
+    const x0 = -s/2 + 60;
+
+    if(n.kind!=="metro"){
+
+      const t=el("text",{x:x0,y:4,class:"ttl","text-anchor":"start"},g);
+
+      let lab = n.label || "";
+      while(lab.length > 4 && lebarTeks(lab) > s - 72) lab = lab.slice(0, -1);
+      if(lab !== (n.label || "")) lab = lab.slice(0, -2) + "..";
+      t.textContent = lab;
+
+    }
+
+
+
+
+
+
+
+
+
+    if(n.state==="up" && n.latency!=null){
+
+
+
+      const st=el("text",{x:s/2-8,y:h/2-6,class:"sts","text-anchor":"end",fill:"#4ade80"},g);
+
+
+
+      st.textContent=n.latency+" ms";
+
+
+
+    }else if(n.state==="down"){
+
+
+
+      const st=el("text",{x:s/2-8,y:h/2-6,class:"sts","text-anchor":"end",fill:"#f87171"},g);
+
+
+
+      st.textContent="DOWN";
+
+
+
+    }
+
+
+
+    if(!hanyaLihat) pasangDrag(g,n);
+
+
+
+    g.onclick=()=>{ if(!window.__geser) panel(n); __geser=false; };
+
+
+
+  });
+
+
+
+
+
+
+
+  document.getElementById("judul").textContent=d.judul||"Topologi";
+
+
+
+  document.getElementById("sub").textContent=(d.subjudul||"")+" · "+
+
+
+
+    new Date((d.updated||Date.now()/1000)*1000).toLocaleTimeString("id-ID");
+
+
+
+  tampilkanLog(d);
+
+  document.getElementById("cUp").textContent=d.nodes.filter(n=>n.state==="up").length;
+
+
+
+  document.getElementById("cWarn").textContent=d.nodes.filter(n=>n.state==="warn").length;
+
+
+
+  document.getElementById("cDown").textContent=d.nodes.filter(n=>n.state==="down").length;
+
+
+
+  if(!window.__fitDone){
+
+    setTimeout(()=>{ fit(); window.__fitDone=true; }, 80);
+
+  }
+
+
+
+}
+
+
+
+
+
+
+
+let suaraAktif = localStorage.getItem("topoSound") === "1";
+
+let ac = null;
+
+function siapkanSuara(){
+
+  if(!ac){
+
+    const AC = window.AudioContext || window.webkitAudioContext;
+
+    if(AC) ac = new AC();
+
+  }
+
+  if(ac && ac.state === "suspended") ac.resume();
+
+}
+
+function bunyi(nada){
+
+  if(!suaraAktif) return;
+
+  siapkanSuara();
+
+  if(!ac) return;
+
+  (nada || [880, 660]).forEach((f,i)=>{
+
+    const o = ac.createOscillator(), g = ac.createGain();
+
+    o.type = "square"; o.frequency.value = f;
+
+    g.gain.setValueAtTime(0.0001, ac.currentTime + i*0.22);
+
+    g.gain.exponentialRampToValueAtTime(0.14, ac.currentTime + i*0.22 + 0.02);
+
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + i*0.22 + 0.2);
+
+    o.connect(g); g.connect(ac.destination);
+
+    o.start(ac.currentTime + i*0.22);
+
+    o.stop(ac.currentTime + i*0.22 + 0.22);
+
+  });
+
+}
+
+function perbaruiTombolSuara(){
+
+  document.getElementById("suara").textContent = "🔔 Suara: " + (suaraAktif ? "nyala" : "mati");
+
+}
+
+document.getElementById("suara").onclick = ()=>{
+
+  suaraAktif = !suaraAktif;
+
+  localStorage.setItem("topoSound", suaraAktif ? "1" : "0");
+
+  perbaruiTombolSuara();
+
+  if(suaraAktif){ siapkanSuara(); bunyi([880]); }
+
+};
+
+
+
+let waktuTerakhirLog = 0;
+
+function tampilkanLog(d){
+
+  const isi = document.getElementById("logIsi");
+
+  const daftar = d.log || [];
+
+  document.getElementById("logJml").textContent = daftar.length ? daftar.length + " entri" : "";
+
+  if(!daftar.length){
+
+    isi.innerHTML = '<div class="kosong">belum ada kejadian</div>';
+
+    return;
+
+  }
+
+  isi.innerHTML = daftar.map(ev=>{
+
+    const jam = new Date(ev.t*1000).toLocaleTimeString("id-ID");
+
+    const kelas = ev.ke==="down" ? "down" : (ev.ke==="up" ? "up" : "warn");
+
+    const teks = ev.ke==="down" ? "DOWN" : (ev.ke==="up" ? "PULIH" : ev.ke.toUpperCase());
+
+    return `<div class="ev ${kelas}"><span class="waktu">${jam}</span>` +
+
+           `<span class="nama" title="${ev.label}">${ev.label}</span>` +
+
+           `<span class="status">${teks}</span></div>`;
+
+  }).join("");
+
+
+
+  const baru = daftar.filter(ev=>ev.t > waktuTerakhirLog);
+
+  if(waktuTerakhirLog && baru.some(ev=>ev.ke==="down")) bunyi([990, 740, 990]);
+
+  else if(waktuTerakhirLog && baru.some(ev=>ev.ke==="up")) bunyi([660, 880]);
+
+  if(daftar.length) waktuTerakhirLog = Math.max(waktuTerakhirLog, ...daftar.map(ev=>ev.t));
+
+}
+
+perbaruiTombolSuara();
+
+
+
+function panel(n){
+
+
+
+  const p=document.getElementById("panel");
+
+
+
+  document.getElementById("pTitle").textContent=n.label;
+
+
+
+  document.getElementById("pIp").textContent=n.ip||"belum ada IP monitoring";
+
+
+
+  const st=n.state||"unknown";
+
+
+
+  const c=warna(st);
+
+
+
+  const lab=st==="up"?"ONLINE":st==="down"?"DOWN":st==="warn"?"PACKET LOSS":"BELUM DIPANTAU";
+
+
+
+  const b=document.getElementById("pBadge");
+
+
+
+  b.textContent=lab;b.style.background=c+"22";b.style.color=c;b.style.border="1px solid "+c+"55";
+
+
+
+  document.getElementById("pState").textContent=st;
+
+
+
+  document.getElementById("pLat").textContent=n.latency!=null?n.latency+" ms":"-";
+
+
+
+  document.getElementById("pLoss").textContent=n.loss!=null?n.loss+" %":"-";
+
+
+
+  document.getElementById("pKet").textContent=n.ket||"-";
+
+
+
+  document.getElementById("pIp2").textContent=n.ip2||"-";
+
+
+
+  p.classList.add("show");
+
+
+
+}
+
+
+
+
+
+
+
+function titik(ev){
+
+
+
+  const pt = svgEl.createSVGPoint();
+
+
+
+  pt.x = ev.clientX; pt.y = ev.clientY;
+
+
+
+  return pt.matrixTransform(svgEl.getScreenCTM().inverse());
+
+
+
+}
+
+
+
+function pasangDrag(g, n){
+
+
+
+  let aktif=false, dx=0, dy=0, pindah=false;
+
+
+
+  g.addEventListener("pointerdown", ev=>{
+
+
+
+    ev.preventDefault();
+
+
+
+    const p = titik(ev);
+
+
+
+    aktif = true; pindah = false;
+
+
+
+    dx = n.x - p.x; dy = n.y - p.y;
+
+
+
+    g.setPointerCapture(ev.pointerId);
+
+
+
+    g.style.cursor = "grabbing";
+
+
+
+  });
+
+
+
+  g.addEventListener("pointermove", ev=>{
+
+
+
+    if(!aktif) return;
+
+
+
+    const p = titik(ev);
+
+
+
+    const nx = p.x + dx, ny = p.y + dy;
+
+
+
+    if(Math.abs(nx-n.x) > 1 || Math.abs(ny-n.y) > 1) pindah = true;
+
+
+
+    n.x = Math.max(70, Math.min(1290, nx));
+
+
+
+    n.y = Math.max(40, Math.min(790, ny));
+
+
+
+    g.setAttribute("transform", `translate(${n.x},${n.y})`);
+
+
+
+  });
+
+
+
+  g.addEventListener("pointerup", ev=>{
+
+
+
+    if(!aktif) return;
+
+
+
+    aktif = false;
+
+
+
+    g.style.cursor = "pointer";
+
+
+
+    if(pindah){
+
+
+
+      window.__geser = true;
+
+
+
+      setTimeout(()=>{ window.__geser = false; }, 250);
+
+
+
+      window.__posLokal = window.__posLokal || {};
+
+
+
+      window.__posLokal[n.id] = [Math.round(n.x), Math.round(n.y)];
+
+
+
+      gambarUlangGaris();
+
+
+
+      jadwalkanSimpan();
+
+
+
+    }
+
+
+
+  });
+
+
+
+}
+
+
+
+
+
+
+
+let dataTerakhir = null;
+
+
+
+function gambarUlangGaris(){
+
+
+
+  if(!dataTerakhir) return;
+
+
+
+  const ge = document.getElementById("edges");
+
+
+
+  ge.innerHTML = "";
+
+
+
+  const m = {}; dataTerakhir.nodes.forEach(n=>m[n.id]=n);
+
+
+
+  dataTerakhir.links.forEach(l=>{
+
+
+
+    const a=m[l.from], b=m[l.to];
+
+
+
+    if(!a||!b) return;
+
+
+
+    const down=a.state==="down"||b.state==="down";
+
+
+
+    const duaUp=a.state==="up"&&b.state==="up";
+
+
+
+    const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1;
+
+
+
+    const ux=dx/len, uy=dy/len;
+
+
+
+    const x1=a.x+ux*(a._w/2), y1=a.y+uy*(a._h/2);
+
+
+
+    const x2=b.x-ux*(b._w/2), y2=b.y-uy*(b._h/2);
+
+
+
+    const isMetro = ((a.kind==="metro" && ["metro","router","switch"].includes(b.kind)) ||
+
+                     (b.kind==="metro" && ["metro","router","switch"].includes(a.kind)));
+
+    el("line",{x1,y1,x2,y2,class:"edge"+(l.revisi?" rev":(isMetro?" metro":(down?" down":(duaUp?" up":"")))),
+
+               "marker-end":"url(#"+(down?"arDown":"ar")+")",
+
+               "marker-start":"url(#"+(down?"arDown":"ar")+")"}, ge);
+
+    el("line",{x1,y1,x2,y2,class:"flow "+(l.revisi?"rev":(down?"down":(isMetro?"metro":(duaUp?"":"dim"))))}, ge);
+
+
+
+  });
+
+
+
+}
+
+
+
+
+
+
+
+let __timerSimpan = null;
+
+
+
+function jadwalkanSimpan(){
+
+
+
+  clearTimeout(__timerSimpan);
+
+
+
+  __timerSimpan = setTimeout(()=>{ simpanPosisi(true); }, 900);
+
+
+
+}
+
+
+
+async function simpanPosisi(diam){
+
+
+
+  if(!dataTerakhir) return;
+
+
+
+  const pos = Object.assign({}, dataTerakhir.posisi || {}, window.__posLokal || {});
+
+
+
+  dataTerakhir.nodes.forEach(n=>{
+
+
+
+    if(pos[n.id]) return;
+
+
+
+    pos[n.id] = [Math.round(n.x), Math.round(n.y)];
+
+
+
+  });
+
+
+
+  try{
+
+
+
+    const r = await fetch("/api/layout",{method:"POST",
+
+
+
+      headers:{"Content-Type":"application/json","X-Topo-Key":window.__kunci||""}, body:JSON.stringify(pos)});
+
+
+
+    const j = await r.json();
+
+
+
+    if(!diam) alert(j.ok ? "Tata letak disimpan ("+j.jumlah+" node)" : "Gagal: "+(j.error||""));
+
+
+
+    if(j.ok) dataTerakhir.posisi = pos;
+
+
+
+  }catch(e){ if(!diam) alert("Gagal menyimpan: "+e.message); }
+
+
+
+}
+
+
+
+
+
+
+
+window.addEventListener("resize", ()=>{ clearTimeout(window.__rf); window.__rf = setTimeout(fit, 200); });
+
+document.addEventListener("fullscreenchange", ()=>{ setTimeout(fit, 250); });
+
+
+
+document.getElementById("dashBtn").onclick = (ev)=>{
+  ev.stopPropagation();
+  document.getElementById("dashMenu").classList.toggle("buka");
+};
+document.addEventListener("click", ()=>document.getElementById("dashMenu").classList.remove("buka"));
+
+document.getElementById("fit").onclick = ()=>fit();
+
+
+
+document.getElementById("zin").onclick = ()=>zoom(0.85);
+
+
+
+document.getElementById("zout").onclick = ()=>zoom(1.18);
+
+
+
+document.getElementById("simpan").onclick = ()=>{ simpanPosisi(false); };
+
+
+
+document.getElementById("reset").onclick = async ()=>{
+
+
+
+  if(!confirm("Kembalikan tata letak otomatis?")) return;
+
+
+
+  try{ await fetch("/api/layout",{method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"}); }catch(e){}
+
+
+
+  window.__posLokal = {};
+
+
+
+  location.reload();
+
+
+
+};
+
+
+
+
+
+
+
+document.getElementById("close").onclick=()=>document.getElementById("panel").classList.remove("show");
+
+
+
+document.getElementById("fs").onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();};
+
+
+
+setInterval(()=>document.getElementById("clock").textContent=new Date().toLocaleTimeString("id-ID"),1000);
+
+
+
+
+
+
+
+async function muat(){
+
+
+
+  try{
+
+
+
+    const r=await fetch("/api/topology",{cache:"no-store"});
+
+
+
+    gambar(await r.json());
+
+
+
+    document.getElementById("err").style.display="none";
+
+
+
+  }catch(e){
+
+
+
+    const er=document.getElementById("err");
+
+
+
+    er.textContent="Gagal ambil data: "+e.message;er.style.display="block";
+
+
+
+  }
+
+
+
+}
+
+
+
+muat();setInterval(muat,10000);
+
+
+
+</script>
+
+
+
+</body>
+
+
+
+</html>
+
+
+
