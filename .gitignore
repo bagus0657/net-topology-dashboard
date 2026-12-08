@@ -1,0 +1,8 @@
+1. Di kolom "Name your file..." ketik: .gitignore
+2. Di kotak besar, hapus tulisan "Enter file contents here",
+   lalu tempel:
+
+topology.json
+layout.json
+__pycache__/
+*.pyc
