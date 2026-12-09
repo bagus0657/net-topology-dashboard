@@ -4,6 +4,8 @@ Dashboard topologi jaringan yang menampilkan status perangkat secara **live** (p
 
 Dibuat untuk kebutuhan operasional NOC: satu layar untuk melihat kondisi backbone, metro link, dan perangkat pelanggan.
 
+![Topology dashboard](screenshots/topology.png)
+
 ## Fitur
 
 - Status live per node: **online / warning / down / belum dipantau**
@@ -43,6 +45,10 @@ Dibuat untuk kebutuhan operasional NOC: satu layar untuk melihat kondisi backbon
 ```
 
 `app.py` berjalan di server monitoring. Jika ada perangkat yang hanya bisa dijangkau dari server NOC (di balik NAT / ACL), jalankan `topo_noc.py` di NOC dan hubungkan lewat field `noc_id` / `noc_if` pada `topology.json`.
+
+## Tampilan monitoring
+
+![Traffic dashboard](screenshots/traffic.png)
 
 ## Struktur berkas
 
