@@ -1,0 +1,52 @@
+global:
+  scrape_interval: 30s
+  scrape_timeout: 25s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Trafik interface router (SNMP, cepat)
+  - job_name: snmp_mikrotik_traffic
+    scrape_interval: 30s
+    scrape_timeout: 28s
+    metrics_path: /snmp
+    params:
+      module: [mikrotik_traffic]
+    static_configs:
+      - targets:
+          - 192.0.2.10          # ganti dengan IP router
+        labels:
+          device: edge-a
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: snmp-exporter:9116
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: if(HC)?(In|Out)Octets|ifHighSpeed|ifOperStatus|ifName|ifIndex
+        action: keep
+
+  # Status perangkat (SNMP, lambat - interval 60 detik)
+  - job_name: snmp_mikrotik
+    scrape_interval: 60s
+    scrape_timeout: 50s
+    metrics_path: /snmp
+    params:
+      module: [mikrotik_queue]
+    static_configs:
+      - targets:
+          - 192.0.2.10
+        labels:
+          device: edge-a
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: snmp-exporter:9116
